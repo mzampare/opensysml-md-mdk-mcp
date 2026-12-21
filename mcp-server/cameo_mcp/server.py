@@ -48,7 +48,7 @@ from cameo_mcp.state_machine_semantics import (
 mcp = FastMCP(
     "CameoMCPBridge",
     instructions=(
-        "Bridge to CATIA Magic (Cameo Systems Modeler) for SysML/UML model "
+        "Bridge to CATIA Magic (Cameo Systems Modeler) for SysML/UML/BPMN model "
         "creation, querying, and manipulation via the CameoMCPBridge plugin."
     ),
 )
@@ -266,6 +266,148 @@ ParentPresentationArg = Annotated[
 
 
 # -- Status / Project --------------------------------------------------------
+
+
+@mcp.tool()
+async def cameo_get_bpmn_capabilities() -> dict[str, Any]:
+    """Discover optional Cameo Business Modeler APIs, BPMN2 Profile types and
+    installed BPMN diagram types. Returns the active projectId required for
+    previews/writes. Load and apply BPMN2 Profile in Cameo first; the bridge
+    never loads or applies it implicitly. SDK-checked, not live-qualified.
+    """
+    return await client.bpmn("capabilities")
+
+
+@mcp.tool()
+async def cameo_query_bpmn_elements(
+    root_id: Optional[str] = None, type: Optional[str] = None,
+    limit: int = 100, offset: int = 0,
+) -> dict[str, Any]:
+    """Query BPMN2 Profile elements (including derived stereotypes) under a root.
+    Uses the primary model by default. Choose a type from BPMN capabilities,
+    e.g. BPMNProcess, Task, Pool, Lane, SequenceFlow or MessageFlow.
+    Returns bounded pages (limit 1-500); narrow root_id for large models.
+    """
+    body: dict[str, Any] = {"limit": limit, "offset": offset}
+    if root_id is not None:
+        body["rootId"] = root_id
+    if type is not None:
+        body["type"] = type
+    return await client.bpmn("query", body)
+
+
+@mcp.tool()
+async def cameo_get_bpmn_element(element_id: ElementIdArg) -> dict[str, Any]:
+    """Inspect BPMN types, tags, process/lane membership and flow endpoints.
+    Generic specification, relationship and diagram tools also work with the
+    returned native element IDs.
+    """
+    return await client.bpmn("inspect", {"elementId": element_id})
+
+
+@mcp.tool()
+async def cameo_create_bpmn_element(
+    project_id: str, type: str, name: str, owner_id: str,
+    process_id: Optional[str] = None, behavior_id: Optional[str] = None,
+    partition_ids: Optional[list[str]] = None, attached_to_id: Optional[str] = None,
+    gateway_direction: Optional[str] = None, event_type: Optional[str] = None,
+    dry_run: bool = True, allow_write: bool = False,
+) -> dict[str, Any]:
+    """Preview/create a BPMN element using the installed profile's UML mapping.
+
+    Get project_id and supported types from cameo_get_bpmn_capabilities.
+    Processes/Collaborations belong to packages; flow nodes to a BPMNProcess
+    or SubProcess, not to lanes. partition_ids assigns existing lanes in the
+    same process. Pools/Participants belong to a Collaboration; process_id
+    optionally links their BPMNProcess. A Pool also creates and represents a
+    Participant. Lanes belong to a process, subprocess, pool or another lane.
+    CallActivity requires behavior_id (BPMNProcess); BoundaryEvent requires
+    attached_to_id (BPMN activity in the same container).
+    event_type selects a concrete event stereotype from BPMN capabilities.
+    StartEvent/EndEvent default to NoneStartEvent/NoneEndEvent;
+    IntermediateCatchEvent defaults to NoneIntermediateEvent.
+    BoundaryEvent and IntermediateThrowEvent require an explicit event_type
+    (e.g. TimerBoundaryEvent, MessageThrowIntermediateEvent).
+    gateway_direction: Converging, Diverging, Mixed or Unspecified; converging
+    parallel/inclusive/complex gateways use UML JoinNode.
+    Writes require dry_run=False AND allow_write=True after reviewing preview.
+    Each write owns one undoable transaction, never saves, and must not be
+    retried automatically after a timeout. Configure event definitions and
+    additional BPMN event properties/tags through existing specification tools.
+    """
+    body: dict[str, Any] = {
+        "projectId": project_id, "type": type, "name": name, "ownerId": owner_id,
+        "dryRun": dry_run, "allowWrite": allow_write,
+    }
+    for key, value in (
+        ("processId", process_id), ("behaviorId", behavior_id),
+        ("partitionIds", partition_ids), ("attachedToId", attached_to_id),
+        ("gatewayDirection", gateway_direction),
+        ("eventType", event_type),
+    ):
+        if value is not None:
+            body[key] = value
+    return await client.bpmn("elements", body)
+
+
+@mcp.tool()
+async def cameo_update_bpmn_element(
+    project_id: str, element_id: ElementIdArg, name: Optional[str] = None,
+    partition_ids: Optional[list[str]] = None, dry_run: bool = True,
+    allow_write: bool = False,
+) -> dict[str, Any]:
+    """Preview/update a BPMN element name or replace a flow node's lane IDs.
+    Empty partition_ids clears membership. Other specification/tagged-value
+    edits use existing generic tools and their own write semantics. Requires
+    both dry_run=False and allow_write=True to mutate; never saves.
+    """
+    body: dict[str, Any] = {
+        "projectId": project_id, "elementId": element_id,
+        "dryRun": dry_run, "allowWrite": allow_write,
+    }
+    if name is not None:
+        body["name"] = name
+    if partition_ids is not None:
+        body["partitionIds"] = partition_ids
+    return await client.bpmn("update", body)
+
+
+@mcp.tool()
+async def cameo_create_bpmn_flow(
+    project_id: str, type: str, name: str, owner_id: str,
+    source_id: str, target_id: str, dry_run: bool = True, allow_write: bool = False,
+) -> dict[str, Any]:
+    """Preview/create SequenceFlow or MessageFlow with BPMN ownership checks.
+    SequenceFlow uses ControlFlow and must remain in one process/subprocess;
+    it cannot leave EndEvent or enter StartEvent/BoundaryEvent.
+    MessageFlow uses InformationFlow, belongs to a Collaboration, and connects
+    different participants in it. Pool IDs resolve to represented Participants;
+    activity/event endpoints must map unambiguously to collaboration participants.
+    Requires dry_run=False AND allow_write=True to mutate; never saves.
+    """
+    return await client.bpmn("flows", {
+        "projectId": project_id, "type": type, "name": name, "ownerId": owner_id,
+        "sourceId": source_id, "targetId": target_id,
+        "dryRun": dry_run, "allowWrite": allow_write,
+    })
+
+
+@mcp.tool()
+async def cameo_create_bpmn_diagram(
+    project_id: str, type: str, name: str, owner_id: str,
+    dry_run: bool = True, allow_write: bool = False,
+) -> dict[str, Any]:
+    """Preview/create an installed native BPMN diagram, without opening it.
+    Use exact type from BPMN capabilities, e.g. BPMN Process Diagram (owner:
+    BPMNProcess/SubProcess) or BPMN Collaboration Diagram (owner: Collaboration).
+    Reuse cameo_add_to_diagram, cameo_add_diagram_paths, layout, shape/property
+    inspection and image export with its ID. Requires dry_run=False AND
+    allow_write=True; never saves.
+    """
+    return await client.bpmn("diagrams", {
+        "projectId": project_id, "type": type, "name": name, "ownerId": owner_id,
+        "dryRun": dry_run, "allowWrite": allow_write,
+    })
 
 
 @mcp.tool()
@@ -962,12 +1104,12 @@ async def cameo_create_relationship(
     Args:
         type: Structured relationship type. Supported values are:
               Association, DirectedAssociation, Composition,
-              Generalization, Dependency, Include, Extend,
+              Generalization, InterfaceRealization, Dependency, Usage, Include, Extend,
               ControlFlow, ObjectFlow, Allocate, Satisfy,
               Derive, Refine, Trace, Verify, Transition, Connector,
               InformationFlow, ItemFlow.
-        source_id: ID of the source element.
-        target_id: ID of the target element.
+        source_id: ID of the source element. For Usage, the client (user).
+        target_id: ID of the target element. For Usage, the supplier (used element).
         name: Optional name for the relationship.
         guard: Optional guard condition for Transition, ControlFlow, or
                ObjectFlow.
@@ -976,6 +1118,8 @@ async def cameo_create_relationship(
                   InformationFlow and ItemFlow too; use the owning package or
                   an element within the IBD context. The bridge resolves the
                   actual relationship containment to the nearest package.
+                  For Usage and Dependency, optional package/model ID; when
+                  omitted, the source's containing package is used.
         source_part_with_port_id: Optional for Connector. Property ID for the
                   source end's partWithPort when connecting a nested port.
         target_part_with_port_id: Optional for Connector. Property ID for the

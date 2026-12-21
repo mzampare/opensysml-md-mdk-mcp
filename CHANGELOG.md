@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.4.0 - 2026-11-04
+
+- Added optional BPMN capability/type discovery, profile-scoped queries and
+  inspection, and guarded element, flow, diagram and name/lane-membership tools.
+- Mapped core BPMN constructs to the installed BPMN2 Profile's UML metaclasses,
+  with process/subprocess ownership, participant/pool references, lane membership,
+  and sequence/message flow checks.
+- Kept CBM optional, defaulted new mutations to dry runs, required explicit write
+  authorization/project identity, and preserved owned transactions and no-save behavior.
+- Updated Python/plugin compatibility together to 3.4.0. BPMN is SDK-checked
+  against MagicDraw 2024x Refresh2; disposable live-project qualification remains
+  required. See [BPMN core modeling](docs/development/bpmn.md).
+
 ## 2.3.5 - 2026-05-05
 
 Evidence-gathering release for native Relation Map debugging and UI-created settings inspection.

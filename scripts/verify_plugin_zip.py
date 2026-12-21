@@ -16,7 +16,15 @@ def verify(path: Path, target: str) -> dict:
         version = plugin.attrib["version"]
         assert path.name == f"cameo-mcp-bridge-{version}-{target}.zip", "Wrong asset name"
         required = plugin.findall("requires/required-plugin")
-        assert len(required) == 3 and all(p.attrib["version"] == target for p in required)
+        mandatory = [p for p in required if p.attrib.get("optional") != "true"]
+        optional = [p for p in required if p.attrib.get("optional") == "true"]
+        assert len(mandatory) == 3 and {p.attrib["id"] for p in mandatory} == {
+            "com.nomagic.magicdraw.emfuml2xmi.v5",
+            "com.nomagic.magicdraw.diagramtable",
+            "com.nomagic.magicdraw.visualization.relationshipmap",
+        }, "Unexpected mandatory plugin dependencies"
+        assert len(optional) <= 1 and all(p.attrib["id"] == "com.nomagic.magicdraw.cbm" for p in optional), "Unexpected optional plugin dependency"
+        assert all(p.attrib["version"] == target for p in required), "Wrong dependency target"
         descriptor_path = "data/resourcemanager/MDR_Plugin_Cameo_MCP_Bridge_11974001_descriptor.xml"
         descriptor = ET.fromstring(archive.read(descriptor_path))
         assert descriptor.attrib["mdVersionMin"] == target

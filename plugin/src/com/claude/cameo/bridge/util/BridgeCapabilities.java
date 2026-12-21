@@ -15,7 +15,7 @@ public final class BridgeCapabilities {
 
     public static final String PLUGIN_ID = "com.claude.cameo.bridge";
     public static final String PLUGIN_NAME = "Cameo MCP Bridge";
-    private static final String RELEASE_VERSION = "3.3.2";
+    private static final String RELEASE_VERSION = "3.4.0";
     public static final String PLUGIN_VERSION = pluginVersion();
     public static final String API_VERSION = "v1";
     /** Runtime accessor for callers retained across incremental builds; avoids constant inlining. */
@@ -27,6 +27,13 @@ public final class BridgeCapabilities {
     public static final String CAPABILITIES_PATH = "/api/v1/capabilities";
 
     private static final List<Capability> CAPABILITIES = List.of(
+            new Capability("bpmn", "cameo_get_bpmn_capabilities", "GET", "/api/v1/bpmn/capabilities", "read"),
+            new Capability("bpmn", "cameo_query_bpmn_elements", "POST", "/api/v1/bpmn/query", "read"),
+            new Capability("bpmn", "cameo_get_bpmn_element", "POST", "/api/v1/bpmn/inspect", "read"),
+            new Capability("bpmn", "cameo_create_bpmn_element", "POST", "/api/v1/bpmn/elements", "write"),
+            new Capability("bpmn", "cameo_update_bpmn_element", "POST", "/api/v1/bpmn/update", "write"),
+            new Capability("bpmn", "cameo_create_bpmn_flow", "POST", "/api/v1/bpmn/flows", "write"),
+            new Capability("bpmn", "cameo_create_bpmn_diagram", "POST", "/api/v1/bpmn/diagrams", "write"),
             new Capability("creation", "cameo_prepare_creation", "POST", "/api/v1/creation/prepare", "read"),
             new Capability("creation", "cameo_read_creation", "POST", "/api/v1/creation/read", "read"),
             new Capability("creation", "cameo_creation_receipt", "POST", "/api/v1/creation/receipt", "read"),

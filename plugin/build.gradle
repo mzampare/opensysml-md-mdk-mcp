@@ -110,7 +110,7 @@ tasks.withType(Test).configureEach {
 
 jar {
     archiveBaseName = 'cameo-mcp-bridge'
-    archiveVersion = '3.3.2'
+    archiveVersion = '3.4.0'
     destinationDirectory = layout.buildDirectory.dir('libs')
 }
 
@@ -147,7 +147,7 @@ tasks.register('assemblePlugin', Sync) {
 // paths relative to the Cameo installation root.
 tasks.register('packagePlugin', Zip) {
     dependsOn assemblePlugin
-    archiveFileName = "cameo-mcp-bridge-3.3.2-${cameoTarget}.zip"
+    archiveFileName = "cameo-mcp-bridge-3.4.0-${cameoTarget}.zip"
     destinationDirectory = layout.buildDirectory
     from(layout.buildDirectory.dir('plugin-dist')) {
         into 'plugins'

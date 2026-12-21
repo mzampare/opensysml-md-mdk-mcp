@@ -12,7 +12,7 @@ from typing import Any, Optional
 import httpx
 from PIL import Image
 
-BRIDGE_PLUGIN_VERSION = "3.3.2"
+BRIDGE_PLUGIN_VERSION = "3.4.0"
 BRIDGE_API_VERSION = "v1"
 BRIDGE_HANDSHAKE_VERSION = "1"
 
@@ -451,6 +451,24 @@ async def creation_plan(operation: str, arguments: dict[str, Any]) -> dict[str, 
         raise ValueError("Unsupported creation operation")
     return await _request("POST", "/creation/" + operation,
                           json_body={"schemaVersion": 1, **arguments}, timeout=35)
+
+
+async def bpmn(operation: str, arguments: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Use optional, profile-aware BPMN routes; never retry uncertain writes."""
+    if operation == "capabilities":
+        return await _request("GET", "/bpmn/capabilities")
+    if operation not in {"query", "inspect", "elements", "update", "flows", "diagrams"}:
+        raise ValueError("Unsupported BPMN operation")
+    body = dict(arguments or {})
+    if operation not in {"query", "inspect"}:
+        body.setdefault("dryRun", True)
+        body.setdefault("allowWrite", False)
+        for key in ("dryRun", "allowWrite"):
+            if not isinstance(body[key], bool):
+                raise ValueError(f"{key} must be a boolean")
+        if not body["dryRun"] and not body["allowWrite"]:
+            raise ValueError("dryRun=false requires allowWrite=true")
+    return await _request("POST", "/bpmn/" + operation, json_body=body, timeout=35)
 
 
 async def probe_bridge() -> dict[str, Any]:

@@ -394,6 +394,46 @@ class ClientRequestTests(unittest.IsolatedAsyncioTestCase):
             request.await_args.kwargs["json_body"],
         )
 
+    async def test_create_interface_realization_relationship(self) -> None:
+        with patch("cameo_mcp.client._request", new=AsyncMock(return_value={"created": True})) as request:
+            await client.create_relationship(
+                type="InterfaceRealization",
+                source_id="classifier-1",
+                target_id="interface-1",
+            )
+
+        request.assert_awaited_once()
+        self.assertEqual(
+            {
+                "type": "InterfaceRealization",
+                "sourceId": "classifier-1",
+                "targetId": "interface-1",
+            },
+            request.await_args.kwargs["json_body"],
+        )
+
+    async def test_create_usage_relationship(self) -> None:
+        with patch("cameo_mcp.client._request", new=AsyncMock(return_value={"created": True})) as request:
+            await client.create_relationship(
+                type="Usage",
+                source_id="client-1",
+                target_id="supplier-1",
+                name="uses",
+                owner_id="package-1",
+            )
+
+        request.assert_awaited_once_with(
+            "POST",
+            "/relationships",
+            json_body={
+                "type": "Usage",
+                "sourceId": "client-1",
+                "targetId": "supplier-1",
+                "name": "uses",
+                "ownerId": "package-1",
+            },
+        )
+
     async def test_create_element_includes_typed_property_and_port_fields(self) -> None:
         with patch("cameo_mcp.client._request", new=AsyncMock(return_value={"created": True})) as request:
             await client.create_element(

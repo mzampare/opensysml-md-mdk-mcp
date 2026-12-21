@@ -1,8 +1,8 @@
 # Build and publish target-specific plugin ZIPs
 
-The 3.3.2 plugin can start a separate loopback browser listener, normally on
+The 3.4.0 source includes optional [BPMN core modeling](bpmn.md) and can start a separate loopback browser listener, normally on
 port 18741. Ensure the configured native and browser ports are distinct and
-available before startup. Native Python clients must match plugin 3.3.2. Keep
+available before startup. Native Python clients must match plugin 3.4.0. Keep
 qualified previous ZIPs for rollback. See [browser-service configuration](browser-service.md).
 
 Run these commands from the repository root. The current release is
@@ -50,7 +50,7 @@ with the same properties and platform-appropriate paths. Java executable
 selection is platform-neutral. Set `JAVA_HOME` to JDK 17 for Gradle and optionally
 pass `-Pjdk17Home` for the compiler and `-PtestJavaHome` for the test JVM.
 
-The 3.3.2 output is `plugin/build/2024x/cameo-mcp-bridge-3.3.2-2024x.zip`.
+The 3.4.0 output is `plugin/build/2024x/cameo-mcp-bridge-3.4.0-2024x.zip`.
 `assemblePlugin` only prepares a directory; `packagePlugin` creates the
 Resource/Plugin Manager installer. Build/test/package do not deploy the plugin.
 Do not run `deploy`, `install.sh`, restart Cameo, or mutate a model as a side
@@ -62,7 +62,7 @@ extract the ZIP into a temporary directory; it must contain:
 ```text
 data/resourcemanager/MDR_Plugin_Cameo_MCP_Bridge_11974001_descriptor.xml
 plugins/com.claude.cameo.bridge/plugin.xml
-plugins/com.claude.cameo.bridge/cameo-mcp-bridge-3.3.2.jar
+plugins/com.claude.cameo.bridge/cameo-mcp-bridge-3.4.0.jar
 ```
 
 Verify every resource descriptor installation source exists in the ZIP, the
@@ -71,7 +71,7 @@ contains `com/claude/cameo/bridge/CameoMCPBridgePlugin.class`. Do not include Ca
 SDK classes/JARs. Record the checksum:
 
 ```powershell
-Get-FileHash ./plugin/build/2024x/cameo-mcp-bridge-3.3.2-2024x.zip -Algorithm SHA256
+Get-FileHash ./plugin/build/2024x/cameo-mcp-bridge-3.4.0-2024x.zip -Algorithm SHA256
 ```
 
 The original 3.0.0 build passed 32 plugin tests against local 2024x R2 libraries.
@@ -81,11 +81,13 @@ Compile/unit verification does not establish live runtime support.
 
 ## Additional 2022x build
 
-The shared 3.3.2 source also builds against the local 2022x installation. The
+The shared source also supports a 2022x build target. The
 prior 3.1.0 artifact passed installation and basic read-only live tests on 2022x;
 that evidence does not qualify every new 3.3.x browser path. Native
 export and guarded-write workflows remain experimental pending separate live
 qualification; unit tests and basic smoke checks do not qualify those workflows.
+The new 3.4.0 BPMN surface has only been SDK-checked on 2024x Refresh2; do not
+infer 2022x BPMN qualification from older builds.
 
 From the repository root in PowerShell:
 
@@ -93,7 +95,7 @@ From the repository root in PowerShell:
 $env:JAVA_HOME = 'C:/path/to/jdk-17'
 & ./plugin/gradlew.bat -p plugin clean test packagePlugin sdkLinkageSmoke '-PcameoTarget=2022x' '-PcameoHome=C:/Program Files/Magic Systems of Systems Architect' "-Pjdk17Home=$env:JAVA_HOME" --console=plain
 if ($LASTEXITCODE -ne 0) { throw '2022x validation failed' }
-py -3 scripts/verify_plugin_zip.py plugin/build/2022x/cameo-mcp-bridge-3.3.2-2022x.zip --target 2022x
+py -3 scripts/verify_plugin_zip.py plugin/build/2022x/cameo-mcp-bridge-3.4.0-2022x.zip --target 2022x
 ```
 
 Gradle and compilation run on JDK 17, with `--release 11` for the 2022x target.
@@ -103,7 +105,7 @@ checks the actual Java feature version, not just the compiler flag. The SDK's
 own Gson is used (2.2.4 on the tested 2022x install); it is never bundled.
 Hamcrest 1.3 is a test-only dependency downloaded from Maven Central on first use.
 
-The ZIP is `plugin/build/2022x/cameo-mcp-bridge-3.3.2-2022x.zip`, and the test report
+The ZIP is `plugin/build/2022x/cameo-mcp-bridge-3.4.0-2022x.zip`, and the test report
 is `plugin/build/2022x/reports/tests/test/index.html`. Build target names and SDK
 descriptor versions are validated before compilation. Generated descriptors use
 2022x plugin dependencies and `mdVersionMin=mdVersionMax=2022x`; installation on
@@ -115,7 +117,7 @@ Always run the 2024x regression gate after shared-source changes:
 ```powershell
 & ./plugin/gradlew.bat -p plugin clean test packagePlugin sdkLinkageSmoke '-PcameoTarget=2024x' '-PcameoHome=C:/Program Files/MSOSA2024xR2' "-Pjdk17Home=$env:JAVA_HOME" --console=plain
 if ($LASTEXITCODE -ne 0) { throw '2024x regression gate failed' }
-py -3 scripts/verify_plugin_zip.py plugin/build/2024x/cameo-mcp-bridge-3.3.2-2024x.zip --target 2024x
+py -3 scripts/verify_plugin_zip.py plugin/build/2024x/cameo-mcp-bridge-3.4.0-2024x.zip --target 2024x
 ```
 
 Outputs (including `clean`) are isolated under `plugin/build/<target>/`. Existing
@@ -126,7 +128,7 @@ initializing Cameo or a project. The ZIP verifier checks target descriptors,
 every class's Java bytecode level, embedded build metadata, installer paths,
 absence of foreign dependency classes/JARs, and prints SHA-256.
 
-Both variants use bridge version 3.3.2 and the same Python client contract.
+Both target builds use bridge version 3.4.0 and the same Python client contract.
 Capabilities add `cameoTarget`, `targetJavaRelease`, `runtimeJavaVersion`,
 `platformQualification`, and `platformLimitations`. Matching older 2024x builds
 without the additive fields remain accepted. Unknown target names are refused.
@@ -141,7 +143,7 @@ and the remaining qualification limits. See the
 
 ## Publish a new release
 
-The following example shows the 3.3.2 publication workflow. For a later release,
+The following example shows the 3.4.0 publication workflow. For a later release,
 set the version to the new version already committed and built; never replace
 the existing release or move its tag. Prepare a Markdown notes file with
 changes, supported platform, matching Python version, source SHA, checksum,
@@ -149,7 +151,7 @@ test results, and any live-validation limitations.
 
 ```powershell
 $repo = 'Open-MBEE/cameo-mcp-bridge'
-$version = '3.3.2'
+$version = '3.4.0'
 $tag = "v$version"
 $assets = @(
     "plugin/build/2024x/cameo-mcp-bridge-$version-2024x.zip",

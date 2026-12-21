@@ -29,6 +29,9 @@ import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Namespace;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Package;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Property;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Type;
+import com.nomagic.uml2.ext.magicdraw.classes.mdinterfaces.Interface;
+import com.nomagic.uml2.ext.magicdraw.classes.mdinterfaces.InterfaceRealization;
+import com.nomagic.uml2.ext.magicdraw.commonbehaviors.mdbasicbehaviors.BehavioredClassifier;
 import com.nomagic.uml2.ext.magicdraw.mdprofiles.Stereotype;
 import com.nomagic.uml2.ext.magicdraw.mdusecases.Extend;
 import com.nomagic.uml2.ext.magicdraw.mdusecases.Include;
@@ -121,8 +124,15 @@ public class RelationshipHandler implements HttpHandler {
                 case "extend":
                     relationship = createExtend(ef, source, target);
                     break;
+                case "interface-realization":
+                case "interfacerealization":
+                    relationship = createInterfaceRealization(ef, source, target);
+                    break;
                 case "dependency":
-                    relationship = createDependency(ef, project, source, target, ownerId);
+                    relationship = createDependency(ef, project, source, target, ownerId, false);
+                    break;
+                case "usage":
+                    relationship = createDependency(ef, project, source, target, ownerId, true);
                     break;
                 case "association":
                     relationship = createAssociation(ef, source, target, false, false);
@@ -208,7 +218,7 @@ public class RelationshipHandler implements HttpHandler {
                 default:
                     throw new IllegalArgumentException("Unsupported relationship type: " + type
                             + ". Supported: association, directed-association, generalization, "
-                            + "include, extend, dependency, control-flow, object-flow, "
+                            + "include, extend, interface-realization, dependency, usage, control-flow, object-flow, "
                             + "composition, allocate, satisfy, verify, derive, refine, trace, transition, connector, "
                             + "information-flow, item-flow");
             }
@@ -259,25 +269,46 @@ public class RelationshipHandler implements HttpHandler {
         return ext;
     }
 
+    private InterfaceRealization createInterfaceRealization(
+            ElementsFactory ef, Element source, Element target) throws Exception {
+        if (!(source instanceof BehavioredClassifier)) {
+            throw new IllegalArgumentException(
+                    "InterfaceRealization requires a BehavioredClassifier source. Got source="
+                            + describeElement(source));
+        }
+        if (!(target instanceof Interface)) {
+            throw new IllegalArgumentException(
+                    "InterfaceRealization requires an Interface target. Got target="
+                            + describeElement(target));
+        }
+
+        InterfaceRealization realization = ef.createInterfaceRealizationInstance();
+        realization.setImplementingClassifier((BehavioredClassifier) source);
+        realization.setContract((Interface) target);
+        return realization;
+    }
+
     private Dependency createDependency(
             ElementsFactory ef,
             com.nomagic.magicdraw.core.Project project,
             Element source,
             Element target,
-            String ownerId) throws Exception {
+            String ownerId,
+            boolean usage) throws Exception {
+        String relationshipType = usage ? "Usage" : "Dependency";
         if (!(source instanceof NamedElement) || !(target instanceof NamedElement)) {
             throw new IllegalArgumentException(
-                    "Dependency requires NamedElement source and target. Got source="
+                    relationshipType + " requires NamedElement source and target. Got source="
                             + describeElement(source)
                             + ", target="
                             + describeElement(target));
         }
-        Dependency dep = ef.createDependencyInstance();
+        Dependency dep = usage ? ef.createUsageInstance() : ef.createDependencyInstance();
         dep.getClient().add((NamedElement) source);
         dep.getSupplier().add((NamedElement) target);
         ModelElementsManager.getInstance().addElement(
                 dep,
-                resolvePackagedOwner(project, ownerId, source, "Dependency"));
+                resolvePackagedOwner(project, ownerId, source, relationshipType));
         return dep;
     }
 

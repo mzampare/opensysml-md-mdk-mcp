@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <resourceDescriptor critical="false"
-                    date="2026-11-03"
+                    date="2026-11-04"
                     description="Local MCP bridge for Cameo model queries and guarded model operations."
                     id="11974001"
                     mdVersionMin="2024x"
@@ -8,7 +8,7 @@
                     name="Cameo MCP Bridge"
                     product="Cameo MCP Bridge"
                     type="Plugin">
-    <version human="3.3.2" resource="30302" internal="30302"/>
+    <version human="3.4.0" resource="30400" internal="30400"/>
     <provider name="Claude Code"/>
     <edition>Reader</edition>
     <edition>Community</edition>
@@ -21,7 +21,7 @@
     <edition>Enterprise</edition>
     <installation>
         <file from="plugins/com.claude.cameo.bridge/plugin.xml" to="plugins/com.claude.cameo.bridge/plugin.xml"/>
-        <file from="plugins/com.claude.cameo.bridge/cameo-mcp-bridge-3.3.2.jar" to="plugins/com.claude.cameo.bridge/cameo-mcp-bridge-3.3.2.jar"/>
+        <file from="plugins/com.claude.cameo.bridge/cameo-mcp-bridge-3.4.0.jar" to="plugins/com.claude.cameo.bridge/cameo-mcp-bridge-3.4.0.jar"/>
         <file from="data/resourcemanager/MDR_Plugin_Cameo_MCP_Bridge_11974001_descriptor.xml" to="data/resourcemanager/MDR_Plugin_Cameo_MCP_Bridge_11974001_descriptor.xml"/>
     </installation>
 </resourceDescriptor>

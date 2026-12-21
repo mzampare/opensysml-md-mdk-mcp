@@ -2,7 +2,7 @@
 <plugin
     id="com.claude.cameo.bridge"
     name="Cameo MCP Bridge"
-    version="3.3.2"
+    version="3.4.0"
     provider-name="Claude Code"
     class="com.claude.cameo.bridge.CameoMCPBridgePlugin">
     <requires>
@@ -10,8 +10,9 @@
         <required-plugin id="com.nomagic.magicdraw.emfuml2xmi.v5" name="Eclipse UML2 (v5.x) XMI Export/Import" version="2024x"/>
         <required-plugin id="com.nomagic.magicdraw.diagramtable" name="Diagram Table" version="2024x"/>
         <required-plugin id="com.nomagic.magicdraw.visualization.relationshipmap" name="Relation Map" version="2024x"/>
+        <required-plugin id="com.nomagic.magicdraw.cbm" name="Cameo Business Modeler" version="2024x" optional="true"/>
     </requires>
     <runtime>
-        <library name="cameo-mcp-bridge-3.3.2.jar"/>
+        <library name="cameo-mcp-bridge-3.4.0.jar"/>
     </runtime>
 </plugin>

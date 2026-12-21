@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cameo-mcp-server"
-version = "3.3.2"
+version = "3.4.0"
 description = "MCP server bridging AI assistants to CATIA Magic / Cameo Systems Modeler"
 requires-python = ">=3.10"
 license = "Apache-2.0 AND MIT"
@@ -12,7 +12,7 @@ license-files = ["LICENSE", "NOTICE", "LICENSES/*.txt"]
 authors = [
     { name = "Cole Lyons" },
 ]
-keywords = ["mcp", "cameo", "catia-magic", "sysml", "uml", "mbse"]
+keywords = ["mcp", "cameo", "catia-magic", "sysml", "uml", "bpmn", "mbse"]
 dependencies = [
     "mcp>=1.0.0,<2",
     "httpx>=0.25.0",

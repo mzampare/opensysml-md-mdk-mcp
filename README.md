@@ -1,14 +1,16 @@
 # Cameo MCP Bridge
 
-Version **3.3.2** exposes native model export resources and guarded structural
-creation. It keeps Cameo SDK access, model consistency and transaction ownership
+Version **3.4.0** adds optional [BPMN core modeling](docs/development/bpmn.md):
+discovery, scoped queries, inspection, guarded element/flow edits and native
+BPMN diagram creation. It also exposes native model export resources and guarded
+structural creation. It keeps Cameo SDK access, model consistency and transaction ownership
 in this plugin; consumers own interpretation and transformation of exported data.
 See [native export](docs/development/native-model-export.md) and
 [guarded change plans](docs/development/change-plans.md).
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server that connects AI coding assistants to **CATIA Magic / Cameo Systems Modeler** -- the industry-standard MBSE tool for SysML and UML modeling.
+An [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server that connects AI coding assistants to **CATIA Magic / Cameo Systems Modeler** for SysML/UML modeling and optional BPMN modeling through Cameo Business Modeler.
 
-This lets Claude Code (or any MCP-compatible client) **query, create, modify, inspect, validate, and visualize** SysML/UML models inside a running Cameo instance through 162 tools covering capability negotiation, methodology-aware OOSEM workflows, semantic validation, state-machine semantics, elements, relationships, native matrices and tables, Relation Maps, reports, requirements import/export, validation suites, Teamwork/DataHub probes, diagrams, reusable verification, specifications, and guarded macro execution.
+This lets Claude Code (or any MCP-compatible client) **query, create, modify, inspect, validate, and visualize** models inside a running Cameo instance through tools covering capability negotiation, methodology-aware OOSEM workflows, semantic validation, state-machine semantics, elements, relationships, BPMN core modeling, native matrices and tables, Relation Maps, reports, requirements import/export, validation suites, Teamwork/DataHub probes, diagrams, reusable verification, specifications, and guarded macro execution.
 
 ```
 Claude Code  <--stdio/MCP-->  Python MCP Server  <--HTTP/REST-->  Java Plugin (Cameo JVM)
@@ -121,7 +123,7 @@ Gradle must run on a Java 17 JDK. You can also set `JDK17_HOME` or `JAVA17_HOME`
 
 For a ZIP that can be imported through Cameo's Resource/Plugin Manager, run
 `./gradlew packagePlugin` with the same `cameoHome` and `jdk17Home` properties.
-The archive is `plugin/build/2024x/cameo-mcp-bridge-3.2.0-2024x.zip` (relative to the
+The archive is `plugin/build/2024x/cameo-mcp-bridge-3.4.0-2024x.zip` (relative to the
 repository root). It contains the resource installation descriptor and the
 `plugins/` directory structure required by the installer.
 
@@ -296,9 +298,11 @@ If you create a custom profile through MCP, the typical sequence is:
 | `cameo_create_relationship` | Create a relationship between two elements |
 | `cameo_get_relationships` | Query relationships for an element |
 
-**Supported relationship types:** Association, DirectedAssociation, Composition, Generalization, Dependency, ControlFlow, ObjectFlow, Transition, Connector, InformationFlow, ItemFlow, Allocate, Satisfy, Derive, Refine, Trace, Verify, Include, Extend
+**Supported relationship types:** Association, DirectedAssociation, Composition, Generalization, InterfaceRealization, Dependency, Usage, ControlFlow, ObjectFlow, Transition, Connector, InformationFlow, ItemFlow, Allocate, Satisfy, Derive, Refine, Trace, Verify, Include, Extend
 
 `Connector` supports nested-port `partWithPort` ownership. `InformationFlow` and `ItemFlow` support structured `realizingConnector`, `conveyed`, and SysML `itemProperty` payload data for IBD item-flow workflows. When you pass an IBD context element as `ownerId`, the bridge resolves the actual `InformationFlow`/`ItemFlow` containment to the nearest package because Cameo does not allow those relationships to be owned directly by a block.
+
+For `Usage`, `source_id` is the client (user) and `target_id` is the supplier (used element); both must be UML NamedElements. Optionally set `owner_id` to a package or model, otherwise the source's containing package is used.
 
 ### Matrices & Generic Tables (8 tools)
 

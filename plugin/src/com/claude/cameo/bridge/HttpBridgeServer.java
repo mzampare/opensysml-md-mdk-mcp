@@ -102,6 +102,7 @@ public class HttpBridgeServer {
         createContext("/api/v1/criteria", new CriteriaHandler());
         createContext("/api/v1/profiles", new ProfileHandler());
         createContext("/api/v1/typed-diagrams", new TypedDiagramHandler());
+        createContext("/api/v1/bpmn", new com.claude.cameo.bridge.handlers.BpmnHandler());
         createContext("/api/v1/requirements", advancedCapabilityHandler);
         createContext("/api/v1/simulation", new SimulationHandler());
         createContext("/api/v1/teamwork", new TeamworkHandler());
