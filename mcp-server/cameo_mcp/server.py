@@ -747,8 +747,9 @@ async def cameo_query_elements(
 async def cameo_get_element(element_id: str) -> dict[str, Any]:
     """Get full details of a model element.
 
-    Returns all properties including name, type, documentation,
-    applied stereotypes, tagged values, and owned elements.
+    Returns details including name, type, documentation, applied stereotypes,
+    tagged values, and child count. LiteralString elements include their value;
+    Properties with a LiteralString default include its ID, type, and value.
 
     Args:
         element_id: The unique ID of the element (UUID string from Cameo).
@@ -3571,7 +3572,9 @@ async def cameo_get_specification(element_id: str) -> dict[str, Any]:
         JSON with "properties" (UML/MOF properties like name, visibility,
         isAbstract), "appliedStereotypes" (with tagged values grouped by
         stereotype), and "constraints" (named constraint fields like
-        Pre Condition, Post Condition, Goal, Assumption).
+        Pre Condition, Post Condition, Goal, Assumption). A LiteralString has
+        its text in properties.value. A Property with a LiteralString default
+        has properties.defaultValue with the literal's id, type, and value.
     """
     result = await client.get_specification(element_id)
     return _mcp_result(result)
@@ -3597,6 +3600,9 @@ async def cameo_set_specification(
     - name, visibility (public/private/protected/package)
     - isAbstract, isFinalSpecialization (boolean)
     - documentation (element documentation text)
+    - value (string or null on a LiteralString)
+    - defaultValue (string or null on a Property with a LiteralString default).
+      Creates a LiteralString if absent; refuses to replace other default types.
     - type (for TypedElements such as Property, Port, and Pins) using an
       element ID string or {"id": "<element-id>"} to point at an existing type
     - Any tagged value from an applied stereotype
@@ -3609,6 +3615,8 @@ async def cameo_set_specification(
         properties: Dictionary of property-name to value mappings.
                     Example: {"name": "NewName", "visibility": "public"}.
                     Type example: {"type": "01234567-89ab-cdef-0123-456789abcdef"}.
+                    LiteralString example: {"value": "Text"}.
+                    Property default example: {"defaultValue": "Text"}.
         constraints: Dictionary of constraint-name to text mappings.
                      These create or update named Constraint elements
                      owned by the target element.

@@ -474,6 +474,20 @@ These tools give the MCP layer first-class state semantics instead of forcing ag
 | `cameo_set_specification` | Write properties, tagged values, or constraint fields |
 | `cameo_set_usecase_subject` | Set or clear the UML subject classifier for a use case |
 
+For a `LiteralString`, `cameo_get_specification` returns its text as
+`properties.value`. A `Property` with a `LiteralString` default returns
+`properties.defaultValue` with the literal's ID, type, and value. The same
+fields are returned at the top level by `cameo_get_element`. Null and empty
+strings remain distinct.
+
+To update these values, use `cameo_set_specification` with
+`properties={"value": "Text"}` on a LiteralString, or
+`properties={"defaultValue": "Text"}` on its owning Property. Both accept
+strings (including empty strings) or null. A missing Property default is
+created as a LiteralString; an existing default of another kind is not replaced.
+As with other specification writes, a matching stereotype tag takes precedence
+over a UML property with the same name.
+
 ### Macros (1 tool)
 
 | Tool | Description |

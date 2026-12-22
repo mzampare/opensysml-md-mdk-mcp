@@ -412,6 +412,17 @@ class ClientRequestTests(unittest.IsolatedAsyncioTestCase):
             request.await_args.kwargs["json_body"],
         )
 
+    async def test_set_specification_forwards_literal_string_values(self) -> None:
+        with patch("cameo_mcp.client._request", new=AsyncMock(return_value={"updated": True})) as request:
+            await client.set_specification(
+                "property-1", properties={"defaultValue": "New\ntext"}
+            )
+        request.assert_awaited_once_with(
+            "PUT",
+            "/elements/property-1/specification",
+            json_body={"properties": {"defaultValue": "New\ntext"}},
+        )
+
     async def test_create_usage_relationship(self) -> None:
         with patch("cameo_mcp.client._request", new=AsyncMock(return_value={"created": True})) as request:
             await client.create_relationship(

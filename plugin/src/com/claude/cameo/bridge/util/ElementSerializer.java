@@ -3,9 +3,11 @@ package com.claude.cameo.bridge.util;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Comment;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Classifier;
+import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.LiteralString;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.NamedElement;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Parameter;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Property;
+import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.ValueSpecification;
 import com.nomagic.uml2.ext.magicdraw.activities.mdbasicactivities.ActivityParameterNode;
 import com.nomagic.uml2.ext.magicdraw.compositestructures.mdinternalstructures.Connector;
 import com.nomagic.uml2.ext.magicdraw.compositestructures.mdinternalstructures.ConnectorEnd;
@@ -47,6 +49,8 @@ public class ElementSerializer {
      *   <li>{@code stereotypes} - array of applied stereotype names</li>
      *   <li>{@code documentation} - concatenated body text of owned comments</li>
      *   <li>{@code taggedValues} - object mapping tag name to serialized value</li>
+     *   <li>{@code value} - string value for a LiteralString</li>
+     *   <li>{@code defaultValue} - LiteralString default for a Property, when present</li>
      *   <li>{@code childCount} - number of directly owned elements</li>
      * </ul>
      *
@@ -55,6 +59,7 @@ public class ElementSerializer {
      */
     public static JsonObject toJson(Element element) {
         JsonObject json = toJsonReference(element);
+        appendLiteralStringValues(json, element);
 
         // Documentation (from owned comments)
         try {
@@ -135,6 +140,21 @@ public class ElementSerializer {
         }
 
         return json;
+    }
+
+    public static void appendLiteralStringValues(JsonObject json, Element element) {
+        if (element instanceof LiteralString) {
+            json.addProperty("value", ((LiteralString) element).getValue());
+        } else if (element instanceof Property) {
+            ValueSpecification defaultValue = ((Property) element).getDefaultValue();
+            if (defaultValue instanceof LiteralString) {
+                JsonObject literal = new JsonObject();
+                literal.addProperty("id", defaultValue.getID());
+                literal.addProperty("type", "LiteralString");
+                literal.addProperty("value", ((LiteralString) defaultValue).getValue());
+                json.add("defaultValue", literal);
+            }
+        }
     }
 
     /**

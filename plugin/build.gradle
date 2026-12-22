@@ -82,6 +82,7 @@ dependencies {
 
     testImplementation files("${cameoHome}/lib/junit-4.13.2.jar")
     testImplementation fileTree(dir: "${cameoHome}/lib", include: ['gson-*.jar'])
+    testImplementation files(sourceSets.main.compileClasspath)
     testRuntimeOnly 'org.hamcrest:hamcrest-core:1.3'
 }
 

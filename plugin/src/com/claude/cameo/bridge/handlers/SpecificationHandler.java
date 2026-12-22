@@ -5,6 +5,7 @@ import com.claude.cameo.bridge.HttpBridgeServer;
 import com.claude.cameo.bridge.util.EdtDispatcher;
 import com.claude.cameo.bridge.util.ElementSerializer;
 import com.claude.cameo.bridge.util.JsonHelper;
+import com.claude.cameo.bridge.util.LiteralStringWrites;
 import com.claude.cameo.bridge.util.TaggedValueCoercion;
 import com.nomagic.magicdraw.openapi.uml.ModelElementsManager;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Classifier;
@@ -236,8 +237,10 @@ public class SpecificationHandler implements HttpHandler {
                 }
 
                 // 2. Try standard UML property via typed setters
-                boolean handled = trySetStandardProperty(
-                        element, propName, valueElement, project);
+                boolean handled = LiteralStringWrites.set(
+                        element, propName, valueElement,
+                        () -> project.getElementsFactory().createLiteralStringInstance())
+                        || trySetStandardProperty(element, propName, valueElement, project);
                 if (handled) {
                     setPropertiesArr.add(JsonCompat.string(propName));
                     setCount++;
@@ -324,6 +327,7 @@ public class SpecificationHandler implements HttpHandler {
             }
         }
 
+        ElementSerializer.appendLiteralStringValues(properties, element);
         return properties;
     }
 
