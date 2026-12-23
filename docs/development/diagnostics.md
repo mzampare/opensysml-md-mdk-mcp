@@ -13,7 +13,50 @@ startup string even while their status endpoint reported the newer version. The
 corrected 2.4.0 archive was rebuilt with `clean test packagePlugin` and its startup
 bytecode checked for the accessor call.
 
-## Where to see records
+## Java scripting provider discovery
+
+Use the read-only MCP tool `cameo_get_script_engine_diagnostics`, or:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:18740/api/v1/macros/diagnostics' |
+    ConvertTo-Json -Depth 20
+```
+
+The diagnostic uses the same bridge classloader as macro execution, rather than
+the HTTP thread's context classloader. It reports:
+
+- `bridgeClassLoader` and `parentClassLoaders`: class, name, and process-local
+  identity (or `bootstrap: true`).
+- `serviceResource` and `serviceResources`: the JSR-223 service descriptor name
+  and every resource URL visible through that loader.
+- `providers` and `count`: loaded factory classes/loaders and engine metadata.
+- `errors` and `hasErrors`: resource enumeration, provider discovery/loading,
+  or metadata failures, including exception types, messages and bounded causes.
+- `discoveryComplete`: whether factory enumeration reached its end; this can be
+  true even when individual providers failed. Enumeration is bounded to 256
+  attempts so a broken loader cannot cause an endless error-retry loop.
+
+Unlike `ScriptEngineManager`, which can suppress provider-discovery errors,
+this diagnostic captures `ServiceLoader` failures and continues to subsequent
+providers when possible. A malformed descriptor may prevent other declarations
+in that descriptor from loading; resource URLs remain available for investigation.
+Module-provided factories may be discovered without a corresponding descriptor URL.
+
+No project is required, no model session opens, no script executes, and
+`getScriptEngine()` is never called. Discovery does instantiate factory providers
+and invoke metadata accessors, so provider initialization code runs; this is not
+a guarantee that an engine can initialize or execute successfully. Errors are
+returned in the response rather than hidden behind an empty factory list.
+Paths and exception messages may contain installation details; inspect before
+sharing diagnostic output externally.
+
+The endpoint is advertised as a read capability in `/api/v1/capabilities`.
+Use a matching client/plugin build; installing this change still requires an
+explicit deployment and Cameo restart. Validation does not deploy or mutate
+a running Cameo model. The existing `/api/v1/macros/engines` endpoint and macro
+execution behavior are unchanged.
+
+## Request records
 
 Diagnostic records go to `java.util.logging` and are mirrored to Cameo's GUI log
 without bringing that pane to the front. The GUI update is dispatched to the EDT.

@@ -7,7 +7,7 @@ import com.claude.cameo.bridge.util.ElementSerializer;
 import com.claude.cameo.bridge.util.JsonHelper;
 import com.claude.cameo.bridge.util.TaggedValueCoercion;
 import com.nomagic.magicdraw.openapi.uml.ModelElementsManager;
-import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Comment;
+import com.nomagic.magicdraw.uml2.Elements;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Classifier;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.LiteralInteger;
@@ -160,10 +160,8 @@ public class ElementMutationHandler implements HttpHandler {
                     isConjugated,
                     isService,
                     direction);
-            if (documentation != null && !documentation.isEmpty()) {
-                Comment comment = ef.createCommentInstance();
-                comment.setBody(documentation);
-                ModelElementsManager.getInstance().addElement(comment, created);
+            if (body.has("documentation")) {
+                Elements.setComment(created, documentation);
             }
             JsonObject response = new JsonObject();
             response.addProperty("created", true);
@@ -251,7 +249,7 @@ public class ElementMutationHandler implements HttpHandler {
         JsonObject body = JsonHelper.parseBody(exchange);
         String newName = JsonHelper.optionalString(body, "name");
         String newDoc = JsonHelper.optionalString(body, "documentation");
-        if (newName == null && newDoc == null) {
+        if (newName == null && !body.has("documentation")) {
             HttpBridgeServer.sendError(exchange, 400, "BAD_REQUEST",
                     "At least one of name or documentation is required");
             return;
@@ -264,17 +262,8 @@ public class ElementMutationHandler implements HttpHandler {
             if (newName != null && element instanceof NamedElement) {
                 ((NamedElement) element).setName(newName);
             }
-            if (newDoc != null) {
-                Collection<Comment> comments = element.getOwnedComment();
-                if (comments != null && !comments.isEmpty()) {
-                    Comment first = comments.iterator().next();
-                    first.setBody(newDoc);
-                } else {
-                    ElementsFactory ef = project.getElementsFactory();
-                    Comment comment = ef.createCommentInstance();
-                    comment.setBody(newDoc);
-                    ModelElementsManager.getInstance().addElement(comment, element);
-                }
+            if (body.has("documentation")) {
+                Elements.setComment(element, newDoc);
             }
             JsonObject response = new JsonObject();
             response.addProperty("modified", true);

@@ -882,7 +882,8 @@ async def cameo_create_element(
                     "requirement", "valueType"). When omitted for a SysML alias
                     such as Block or Requirement, the bridge applies the
                     corresponding SysML stereotype automatically.
-        documentation: Optional description/documentation string.
+        documentation: Native Cameo Documentation (not an ordinary Comment or
+                       requirement Text). Empty string leaves no Documentation.
         behavior_id: For CallBehaviorAction type only -- links the action to
                      the Activity it invokes. The referenced element must be
                      an Activity or other Behavior.
@@ -942,7 +943,8 @@ async def cameo_modify_element(
     Args:
         element_id: The unique ID of the element to modify.
         name: New name for the element. Omit to leave unchanged.
-        documentation: New documentation string. Omit to leave unchanged.
+        documentation: Native Cameo Documentation. Omit or pass None to leave
+                       unchanged; pass an empty string to clear only Documentation.
 
     Returns:
         JSON with the updated element details.
@@ -3592,14 +3594,16 @@ async def cameo_set_specification(
     Specification window in CATIA Magic. Supports standard UML properties,
     stereotype tagged values, and named constraint fields.
 
-    The handler auto-resolves each property name: it first checks
+    Documentation always uses Cameo's native Documentation API. For other
+    property names, the handler auto-resolves each name: it first checks
     tagged values across all applied stereotypes, then falls back
     to standard UML properties (via JMI reflection).
 
     Common properties you can set:
     - name, visibility (public/private/protected/package)
     - isAbstract, isFinalSpecialization (boolean)
-    - documentation (element documentation text)
+    - documentation (native Cameo Documentation; empty string or null clears it,
+      omission leaves it unchanged; ordinary Comments are never converted)
     - value (string or null on a LiteralString)
     - defaultValue (string or null on a Property with a LiteralString default).
       Creates a LiteralString if absent; refuses to replace other default types.
@@ -3764,6 +3768,21 @@ async def cameo_set_state_behaviors(
 
 
 # -- Macros -------------------------------------------------------------------
+
+
+@mcp.tool()
+async def cameo_get_script_engine_diagnostics() -> dict[str, Any]:
+    """Inspect Java scripting provider discovery without an open project.
+
+    Reports the bridge classloader, its parents, visible
+    META-INF/services/javax.script.ScriptEngineFactory resource URLs,
+    discovered factories and provider-loading errors with cause chains.
+    Factory constructors and metadata accessors run during discovery; engines
+    are not instantiated, scripts are not executed, and no model session opens.
+    Discovery does not prove that an engine can initialize or execute scripts.
+    """
+    result = await client.get_script_engine_diagnostics()
+    return _mcp_result(result)
 
 
 @mcp.tool()

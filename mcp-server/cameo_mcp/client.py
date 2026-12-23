@@ -645,7 +645,7 @@ async def modify_element(
     name: Optional[str] = None,
     documentation: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Modify an existing element's name or documentation."""
+    """Modify name or native Documentation; None omits it, "" clears it."""
     body: dict[str, Any] = {}
     if name is not None:
         body["name"] = name
@@ -2419,6 +2419,11 @@ async def reset_session() -> dict[str, Any]:
     return await _request("POST", "/session/reset")
 
 # -- Macros -------------------------------------------------------------------
+
+
+async def get_script_engine_diagnostics() -> dict[str, Any]:
+    """Inspect bridge-visible JSR-223 providers without executing scripts."""
+    return await _request("GET", "/macros/diagnostics")
 
 
 async def execute_macro(script: str) -> dict[str, Any]:

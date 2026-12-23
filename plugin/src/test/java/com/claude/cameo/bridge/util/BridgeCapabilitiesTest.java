@@ -83,6 +83,23 @@ public class BridgeCapabilitiesTest {
     }
 
     @Test
+    public void scriptEngineDiagnosticIsAdvertisedAsReadOnly() {
+        JsonArray endpoints = BridgeCapabilities.buildCapabilities(18740)
+                .getAsJsonObject("capabilities").getAsJsonArray("endpoints");
+        JsonObject diagnostic = null;
+        for (var entry : endpoints) {
+            JsonObject endpoint = entry.getAsJsonObject();
+            if ("cameo_get_script_engine_diagnostics".equals(endpoint.get("name").getAsString())) {
+                diagnostic = endpoint;
+            }
+        }
+        assertNotNull(diagnostic);
+        assertEquals("/api/v1/macros/diagnostics", diagnostic.get("path").getAsString());
+        assertEquals("GET", diagnostic.get("method").getAsString());
+        assertEquals("read", diagnostic.get("mode").getAsString());
+    }
+
+    @Test
     public void buildCapabilitiesDoesNotAdvertiseDuplicateToolNames() {
         JsonObject capabilities = BridgeCapabilities.buildCapabilities(18740);
         JsonArray endpoints = capabilities.getAsJsonObject("capabilities").getAsJsonArray("endpoints");

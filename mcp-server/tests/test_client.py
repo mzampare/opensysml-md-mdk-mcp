@@ -68,10 +68,42 @@ class ClientRequestTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         reset_client_state()
 
+    async def test_documentation_empty_string_is_sent_and_none_is_omitted(self) -> None:
+        for value in ("Native Documentation", "", None):
+            with self.subTest(value=value):
+                with patch("cameo_mcp.client._request", new=AsyncMock(return_value={})) as request:
+                    await client.create_element(
+                        type="Class", name="Subject", parent_id="pkg", documentation=value,
+                    )
+                    create_body = request.await_args.kwargs["json_body"]
+                    await client.modify_element("subject", name="Renamed", documentation=value)
+                    modify_body = request.await_args.kwargs["json_body"]
+                for body in (create_body, modify_body):
+                    if value is None:
+                        self.assertNotIn("documentation", body)
+                    else:
+                        self.assertEqual(value, body["documentation"])
+
+    async def test_specification_preserves_documentation_null_empty_and_omission(self) -> None:
+        for properties in ({"documentation": None}, {"documentation": ""}, {"name": "Subject"}):
+            with self.subTest(properties=properties):
+                with patch("cameo_mcp.client._request", new=AsyncMock(return_value={})) as request:
+                    await client.set_specification("subject", properties=properties)
+                request.assert_awaited_once_with(
+                    "PUT", "/elements/subject/specification", json_body={"properties": properties},
+                )
+
     def test_loopback_requests_do_not_use_environment_proxies(self) -> None:
         with patch("cameo_mcp.client.httpx.AsyncClient") as constructor:
             client._get_client()
         self.assertIs(constructor.call_args.kwargs["trust_env"], False)
+
+    async def test_script_engine_diagnostics_uses_read_only_route_and_preserves_errors(self) -> None:
+        payload = {"count": 0, "hasErrors": True, "errors": [{"stage": "providerLoading"}]}
+        with patch("cameo_mcp.client._request", new=AsyncMock(return_value=payload)) as request:
+            result = await client.get_script_engine_diagnostics()
+        request.assert_awaited_once_with("GET", "/macros/diagnostics")
+        self.assertIs(result, payload)
 
     async def test_status_returns_annotated_metadata(self) -> None:
         with patch(

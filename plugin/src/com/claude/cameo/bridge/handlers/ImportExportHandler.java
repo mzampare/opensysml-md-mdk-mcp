@@ -7,10 +7,10 @@ import com.claude.cameo.bridge.util.ElementSerializer;
 import com.claude.cameo.bridge.util.JsonHelper;
 import com.claude.cameo.bridge.util.OptionalCapabilitySupport;
 import com.nomagic.magicdraw.openapi.uml.ModelElementsManager;
+import com.nomagic.magicdraw.uml2.Elements;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Comment;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.NamedElement;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Package;
@@ -190,6 +190,9 @@ public class ImportExportHandler implements HttpHandler {
 
             ElementsFactory ef = project.getElementsFactory();
             Stereotype requirementStereo = findStereotype(project, "requirement");
+            if (requirementStereo == null) {
+                throw new IllegalStateException("The requirement stereotype must be available for requirements import");
+            }
             JsonArray created = new JsonArray();
             for (Map<String, String> row : rows) {
                 String name = firstNonBlank(row.get("name"), row.get("id"), row.get("externalId"), row.get("key"));
@@ -199,14 +202,15 @@ public class ImportExportHandler implements HttpHandler {
                 com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Class requirement = ef.createClassInstance();
                 requirement.setName(name);
                 ModelElementsManager.getInstance().addElement(requirement, target);
-                if (requirementStereo != null && !StereotypesHelper.hasStereotype(requirement, requirementStereo)) {
+                if (!StereotypesHelper.hasStereotype(requirement, requirementStereo)) {
                     StereotypesHelper.addStereotype(requirement, requirementStereo);
                 }
-                String text = firstNonBlank(row.get("text"), row.get("documentation"), row.get("description"));
+                String text = firstNonBlank(row.get("text"), row.get("description"));
                 if (text != null) {
-                    Comment comment = ef.createCommentInstance();
-                    comment.setBody(text);
-                    ModelElementsManager.getInstance().addElement(comment, requirement);
+                    StereotypesHelper.setStereotypePropertyValue(requirement, requirementStereo, "text", text);
+                }
+                if (row.containsKey("documentation")) {
+                    Elements.setComment(requirement, row.get("documentation"));
                 }
                 JsonObject entry = ElementSerializer.toJson(requirement);
                 String externalId = firstNonBlank(row.get("externalId"), row.get("id"), row.get("key"));

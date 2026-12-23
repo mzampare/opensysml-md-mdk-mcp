@@ -184,6 +184,7 @@ public final class BridgeCapabilities {
             new Capability("typedDiagrams", "cameo_create_state_transition_preview", "POST", "/api/v1/typed-diagrams/state/transitions", "read"),
             new Capability("typedDiagrams", "cameo_create_parametric_binding_preview", "POST", "/api/v1/typed-diagrams/parametric/bindings", "read"),
             new Capability("typedDiagrams", "cameo_apply_diagram_legend_preview", "POST", "/api/v1/typed-diagrams/legends/apply", "read"),
+            new Capability("macros", "cameo_get_script_engine_diagnostics", "GET", "/api/v1/macros/diagnostics", "read"),
             new Capability("macros", "cameo_execute_macro", "POST", "/api/v1/macros/execute", "write")
     );
 

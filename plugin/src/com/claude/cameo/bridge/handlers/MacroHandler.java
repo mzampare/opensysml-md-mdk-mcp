@@ -3,6 +3,7 @@ package com.claude.cameo.bridge.handlers;
 import com.claude.cameo.bridge.util.JsonCompat;
 import com.claude.cameo.bridge.HttpBridgeServer;
 import com.claude.cameo.bridge.util.JsonHelper;
+import com.claude.cameo.bridge.util.ScriptEngineDiagnostics;
 import com.nomagic.magicdraw.core.Application;
 import com.nomagic.magicdraw.core.Project;
 import com.nomagic.magicdraw.openapi.uml.SessionManager;
@@ -58,13 +59,20 @@ public class MacroHandler implements HttpHandler {
                 return;
             }
 
+            if ("GET".equals(method) && path.equals("/api/v1/macros/diagnostics")) {
+                HttpBridgeServer.sendJson(exchange, 200,
+                        ScriptEngineDiagnostics.inspect(getClass().getClassLoader()));
+                return;
+            }
+
             if ("POST".equals(method) && path.equals("/api/v1/macros/execute")) {
                 handleExecute(exchange);
                 return;
             }
 
             HttpBridgeServer.sendError(exchange, 405, "METHOD_NOT_ALLOWED",
-                    "Use POST /api/v1/macros/execute or GET /api/v1/macros/engines");
+                    "Use POST /api/v1/macros/execute, GET /api/v1/macros/engines,"
+                            + " or GET /api/v1/macros/diagnostics");
         } catch (Exception e) {
             LOG.log(Level.SEVERE, "Error in MacroHandler", e);
             HttpBridgeServer.sendError(exchange, 500, "INTERNAL_ERROR", e.getMessage());

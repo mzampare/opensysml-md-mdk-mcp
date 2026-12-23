@@ -1,6 +1,6 @@
 package com.claude.cameo.bridge.util;
 
-import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Comment;
+import com.nomagic.magicdraw.uml2.Elements;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Classifier;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.LiteralString;
@@ -47,7 +47,7 @@ public class ElementSerializer {
      *   <li>{@code name} - the element name (if it is a NamedElement)</li>
      *   <li>{@code ownerId} - the ID of the owning element</li>
      *   <li>{@code stereotypes} - array of applied stereotype names</li>
-     *   <li>{@code documentation} - concatenated body text of owned comments</li>
+     *   <li>{@code documentation} - native Cameo Documentation, when non-empty</li>
      *   <li>{@code taggedValues} - object mapping tag name to serialized value</li>
      *   <li>{@code value} - string value for a LiteralString</li>
      *   <li>{@code defaultValue} - LiteralString default for a Property, when present</li>
@@ -61,26 +61,9 @@ public class ElementSerializer {
         JsonObject json = toJsonReference(element);
         appendLiteralStringValues(json, element);
 
-        // Documentation (from owned comments)
-        try {
-            Collection<Comment> comments = element.getOwnedComment();
-            if (comments != null && !comments.isEmpty()) {
-                StringBuilder doc = new StringBuilder();
-                for (Comment c : comments) {
-                    String body = c.getBody();
-                    if (body != null && !body.isEmpty()) {
-                        if (doc.length() > 0) {
-                            doc.append("\n");
-                        }
-                        doc.append(body);
-                    }
-                }
-                if (doc.length() > 0) {
-                    json.addProperty("documentation", doc.toString());
-                }
-            }
-        } catch (Exception e) {
-            LOG.log(Level.FINE, "Could not read comments for " + element.getID(), e);
+        String documentation = Elements.getComment(element);
+        if (documentation != null && !documentation.isEmpty()) {
+            json.addProperty("documentation", documentation);
         }
 
         // Tagged values from all applied stereotypes

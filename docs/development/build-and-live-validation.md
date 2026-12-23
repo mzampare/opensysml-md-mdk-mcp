@@ -62,6 +62,59 @@ Optional-product routes should return structured unsupported/probing payloads wh
 
 ## Goal-Specific Live Checks
 
+### Native Documentation regression
+
+Documentation uses `com.nomagic.magicdraw.uml2.Elements.getComment` and
+`Elements.setComment`, never concatenated owned UML Comments. All writes remain
+inside undoable bridge model sessions. Ordinary Comments are not migrated,
+converted, overwritten, or deleted. Existing native Documentation is updated in
+place. Non-empty Documentation is returned in `documentation`; when native
+Documentation is empty, the field is omitted as before. Native read/write failures
+are surfaced rather than falling back to ordinary Comments.
+
+On element creation/modification and specification REST routes, omission leaves
+Documentation unchanged; an explicit `""` or JSON `null` clears it using the
+native API, which can remove the Documentation Comment. Clearing an absent field
+is safe. Whitespace-only strings are stored without trimming. Python/MCP
+`create_element` and `modify_element` omit `None` for backwards compatibility;
+use `documentation=""` to clear, or `set_specification` with
+`properties={"documentation": None}`. In specification writes, `documentation`
+always refers to the native field, even if an applied stereotype has a tag with
+that name.
+
+Requirements import treats `text` (with legacy `description` fallback) as the
+requirement stereotype's Text tag, and `documentation` exclusively as native
+Documentation. Text alone does not create Documentation or an ordinary Comment;
+Documentation alone does not populate Text. A requirement stereotype must be
+available. Existing elements are not migrated by this create-only import.
+
+After an explicitly authorized deployment/restart, open a **local disposable
+SysML project** (with the requirement stereotype available), then run from
+`mcp-server`:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\live_validate_documentation.py --allow-write --project-name "Documentation regression"
+```
+
+This opt-in suite checks ordinary Comments alone, creation, native-seeded and
+bridge-created Documentation, both update routes, omission, empty/null clearing
+(including already-absent Documentation), and independent requirement Text and
+Documentation. It compares bridge reads with native `Elements.getComment`,
+Documentation Comment identity, and ordinary Comment IDs/bodies/owners/annotation
+targets. Where installed, it also checks Report Wizard's
+`ElementHelper.getProperty(element, "documentation")`, the native property
+resolver for `$element.documentation`; this is not a rendered report test.
+Missing Report Wizard is recorded explicitly in the JSON evidence; resolver
+failures and mismatches fail the suite.
+
+The script requires the exact project name and explicit write authorization,
+creates only a disposable package, deletes it in `finally`, and never saves or
+deploys the plugin. A project change prevents cleanup in the wrong project.
+Create/delete operations still affect undo history and may mark the disposable
+project dirty. Do not run this as an ordinary unit/build check.
+
+### Promoted routes
+
 After the 2026-05-04 Autopilot patch is deployed and CATIA Magic is restarted, validate the promoted routes with the open project:
 
 ```powershell

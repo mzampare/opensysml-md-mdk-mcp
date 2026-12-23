@@ -8,8 +8,8 @@ import com.claude.cameo.bridge.util.JsonHelper;
 import com.claude.cameo.bridge.util.LiteralStringWrites;
 import com.claude.cameo.bridge.util.TaggedValueCoercion;
 import com.nomagic.magicdraw.openapi.uml.ModelElementsManager;
+import com.nomagic.magicdraw.uml2.Elements;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Classifier;
-import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Comment;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Constraint;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.Element;
 import com.nomagic.uml2.ext.magicdraw.classes.mdkernel.LiteralInteger;
@@ -152,8 +152,8 @@ public class SpecificationHandler implements HttpHandler {
             JsonObject properties = readStandardProperties(element);
             response.add("properties", properties);
 
-            String documentation = readDocumentation(element);
-            if (documentation != null) {
+            String documentation = Elements.getComment(element);
+            if (documentation != null && !documentation.isEmpty()) {
                 response.addProperty("documentation", documentation);
             }
 
@@ -223,6 +223,19 @@ public class SpecificationHandler implements HttpHandler {
 
             for (String propName : JsonCompat.keys(props)) {
                 JsonElement valueElement = props.get(propName);
+                // Documentation is a native field, not a stereotype tag or arbitrary Comment.
+                if ("documentation".equals(propName)) {
+                    if (!valueElement.isJsonNull()
+                            && !(valueElement.isJsonPrimitive()
+                            && valueElement.getAsJsonPrimitive().isString())) {
+                        throw new IllegalArgumentException("documentation must be a string or null");
+                    }
+                    Elements.setComment(element,
+                            valueElement.isJsonNull() ? null : valueElement.getAsString());
+                    setPropertiesArr.add(JsonCompat.string(propName));
+                    setCount++;
+                    continue;
+                }
                 // 1. Check tagged values first
                 if (tagToStereotype.containsKey(propName)) {
                     Stereotype stereo = tagToStereotype.get(propName);
@@ -404,30 +417,6 @@ public class SpecificationHandler implements HttpHandler {
         return new JsonPrimitive(String.valueOf(value));
     }
 
-    private String readDocumentation(Element element) {
-        try {
-            Collection<Comment> comments = element.getOwnedComment();
-            if (comments != null && !comments.isEmpty()) {
-                StringBuilder doc = new StringBuilder();
-                for (Comment c : comments) {
-                    String body = c.getBody();
-                    if (body != null && !body.isEmpty()) {
-                        if (doc.length() > 0) {
-                            doc.append("\n");
-                        }
-                        doc.append(body);
-                    }
-                }
-                if (doc.length() > 0) {
-                    return doc.toString();
-                }
-            }
-        } catch (Exception e) {
-            LOG.log(Level.FINE, "Could not read comments", e);
-        }
-        return null;
-    }
-
     private Stereotype getFlowPropertyStereotype(Element element) {
         Stereotype flowProperty = StereotypesHelper.getAppliedStereotypeByString(element, "FlowProperty");
         if (flowProperty != null) {
@@ -587,10 +576,6 @@ public class SpecificationHandler implements HttpHandler {
                         return true;
                     }
                     break;
-
-                case "documentation":
-                    return setDocumentation(element,
-                            value.getAsString(), project);
 
                 case "type":
                     return setTypedElementType(element, value, project);
@@ -908,27 +893,6 @@ public class SpecificationHandler implements HttpHandler {
             return primitive.getAsNumber();
         }
         return primitive.getAsString();
-    }
-
-    private boolean setDocumentation(Element element, String doc,
-            com.nomagic.magicdraw.core.Project project) {
-        try {
-            Collection<Comment> comments = element.getOwnedComment();
-            if (comments != null && !comments.isEmpty()) {
-                Comment first = comments.iterator().next();
-                first.setBody(doc);
-            } else {
-                ElementsFactory ef = project.getElementsFactory();
-                Comment comment = ef.createCommentInstance();
-                comment.setBody(doc);
-                ModelElementsManager.getInstance()
-                        .addElement(comment, element);
-            }
-            return true;
-        } catch (Exception e) {
-            LOG.log(Level.WARNING, "Failed to set documentation", e);
-            return false;
-        }
     }
 
     // -----------------------------------------------------------------------

@@ -14,6 +14,7 @@ from cameo_mcp.server import (
     cameo_create_element,
     cameo_detect_cross_diagram_inconsistencies,
     cameo_get_capabilities,
+    cameo_get_script_engine_diagnostics,
     cameo_get_diagram_image,
     cameo_get_report_capabilities,
     cameo_export_required_diagrams,
@@ -110,6 +111,15 @@ class ToolSchemaAliasTests(unittest.TestCase):
 
 
 class ServerToolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_script_engine_diagnostics_preserves_structured_result(self) -> None:
+        payload = {"readOnly": True, "hasErrors": True, "errors": [{"stage": "providerLoading"}]}
+        with patch("cameo_mcp.server.client.get_script_engine_diagnostics",
+                   new=AsyncMock(return_value=payload)) as diagnostic:
+            result = await cameo_get_script_engine_diagnostics()
+        diagnostic.assert_awaited_once_with()
+        self.assertEqual(payload, result)
+        self.assertIsNotNone(mcp._tool_manager.get_tool("cameo_get_script_engine_diagnostics"))
+
     async def test_cameo_get_capabilities_returns_native_dict(self) -> None:
         payload = {"pluginVersion": "3.4.0", "compatibility": {"clientCompatible": True}}
 
